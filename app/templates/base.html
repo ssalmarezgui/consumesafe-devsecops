@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}ConsumeSafe — Alternatives Tunisiennes &amp; Solidarité{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="tile-strip"></div>
+
+  <header>
+    <div class="brand">
+      <svg width="34" height="24" viewBox="0 0 36 24" aria-label="Drapeau de la Palestine" style="border-radius:4px;border:1px solid #DDD4C4;">
+        <rect width="36" height="8" y="0" fill="#111111"/>
+        <rect width="36" height="8" y="8" fill="#FFFFFF"/>
+        <rect width="36" height="8" y="16" fill="#15803D"/>
+        <polygon points="0,0 15,12 0,24" fill="#B91C1C"/>
+      </svg>
+      <div>
+        <h1 class="serif">ConsumeSafe</h1>
+        <span class="meta">Alternatives tunisiennes indépendantes &amp; solidarité</span>
+      </div>
+      <span class="solidarity-pill">
+        <svg width="14" height="10" viewBox="0 0 36 24" aria-hidden="true">
+          <rect width="36" height="8" y="0" fill="#111111"/>
+          <rect width="36" height="8" y="8" fill="#FFFFFF"/>
+          <rect width="36" height="8" y="16" fill="#15803D"/>
+          <polygon points="0,0 15,12 0,24" fill="#B91C1C"/>
+        </svg>
+        Solidarité Palestine
+      </span>
+    </div>
+
+    <nav aria-label="Navigation principale">
+      <a class="nav-link {% if active_page == 'duel' %}active{% endif %}" href="/">Duel des Alternatives</a>
+      <a class="nav-link {% if active_page == 'panier' %}active{% endif %}" href="/panier">Mon Panier</a>
+      <a class="nav-link {% if active_page == 'rayons' %}active{% endif %}" href="/rayons">Rayons &amp; Marques</a>
+    </nav>
+
+    <a href="/panier" class="score-chip" id="header-score">Panier (0)</a>
+  </header>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <script id="catalog-data" type="application/json">{{ products | tojson }}</script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
