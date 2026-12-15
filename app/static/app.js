@@ -1,12 +1,12 @@
 document.addEventListener("DOMContentLoaded", () => {
-  const STORAGE_KEY = "consumesafe_basket_v1";
+  const BASKET_STORAGE_NAME = "consumesafe_basket_v1";
   const catalogEl = document.getElementById("catalog-data");
   const CATALOG = catalogEl ? JSON.parse(catalogEl.textContent) : [];
   const BY_ID = Object.fromEntries(CATALOG.map((p) => [p.id, p]));
 
   function loadBasket() {
     try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      const saved = JSON.parse(localStorage.getItem(BASKET_STORAGE_NAME) || "[]");
       return Array.isArray(saved) ? saved.filter((id) => Boolean(BY_ID[id])) : [];
     } catch {
       return [];
@@ -16,7 +16,16 @@ document.addEventListener("DOMContentLoaded", () => {
   let basketIds = loadBasket();
 
   function saveBasket() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(basketIds));
+    localStorage.setItem(BASKET_STORAGE_NAME, JSON.stringify(basketIds));
+  }
+
+  function loadBasket() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      return Array.isArray(saved) ? saved.filter((id) => Boolean(BY_ID[id])) : [];
+    } catch {
+      return [];
+    }
   }
 
   function esc(str) {
