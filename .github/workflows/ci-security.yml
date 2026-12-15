@@ -30,7 +30,7 @@ jobs:
 
       - name: Exécution de la suite Pytest
         run: pytest -v
-        
+
   secret-scanning:
     name: 2. Détection de Secrets (Gitleaks)
     runs-on: ubuntu-latest
@@ -44,3 +44,20 @@ jobs:
         run: |
           curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.24.2/gitleaks_8.24.2_linux_x64.tar.gz | tar -xz -C /usr/local/bin gitleaks
           gitleaks detect --source . --verbose --redact
+
+  dependency-audit:
+    name: 3. Audit des Dépendances SCA (pip-audit)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupération du code
+        uses: actions/checkout@v4
+
+      - name: Configuration de Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Audit des vulnérabilités Python (CVE)
+        run: |
+          python -m pip install --upgrade pip pip-audit
+          pip-audit -r app/requirements.txt
