@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}ConsumeSafe — Mon Panier{% endblock %}
+
+{% block content %}
+<div class="basket-grid">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <div>
+        <h2 class="serif">Mon Panier Hebdomadaire</h2>
+        <p class="meta">Choisissez vous-même quelle alternative tunisienne substituer à chaque article ciblé.</p>
+      </div>
+      <button type="button" class="btn-mini" id="clear-basket-btn">Vider le panier</button>
+    </div>
+    <div id="basket-list"></div>
+  </div>
+
+  <div class="card">
+    <h2 class="serif">Analyse de l'Impact Local</h2>
+    <p class="meta" style="margin-bottom:16px;">Calcul en temps réel dans votre navigateur.</p>
+    <div style="font-size:2.4rem;font-weight:800;color:var(--olive);" id="big-score">—</div>
+    <p class="meta" id="impact-text" style="margin-bottom:18px;"></p>
+    <div id="aisle-bars"></div>
+  </div>
+</div>
+{% endblock %}

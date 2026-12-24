@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}ConsumeSafe — Le Duel des Alternatives{% endblock %}
+
+{% block content %}
+<div class="split">
+  <aside class="sidebar">
+    <form method="get" action="/">
+      <label class="label" for="search-input">Rechercher une marque</label>
+      <div class="search-row">
+        <input id="search-input" type="text" name="q" value="{{ query }}" placeholder="Ex: Coca, Délice, Vitalait..." />
+        <input type="hidden" name="category" value="{{ selected_category }}" />
+        <input type="hidden" name="status" value="{{ selected_status }}" />
+        <button class="btn-primary" type="submit">Vérifier</button>
+      </div>
+    </form>
+
+    <span class="label">Rayons</span>
+    <div class="chips">
+      {% for cat in categories %}
+        <a class="chip {% if selected_category == cat %}active{% endif %}"
+           href="/?q={{ query }}&category={{ cat }}&status={{ selected_status }}">{{ cat }}</a>
+      {% endfor %}
+    </div>
+
+    <span class="label">Statut d'actionnariat</span>
+    <div class="chips">
+      <a class="chip {% if selected_status == 'all' %}active{% endif %}" href="/?q={{ query }}&category={{ selected_category }}&status=all">Tous ({{ stats.total }})</a>
+      <a class="chip {% if selected_status == 'boycott' %}active{% endif %}" href="/?q={{ query }}&category={{ selected_category }}&status=boycott">Boycott ({{ stats.boycott }})</a>
+      <a class="chip {% if selected_status == 'partnership' %}active{% endif %}" href="/?q={{ query }}&category={{ selected_category }}&status=partnership">Partenariat ({{ stats.partnership }})</a>
+      <a class="chip {% if selected_status == 'safe' %}active{% endif %}" href="/?q={{ query }}&category={{ selected_category }}&status=safe">100 % Local ({{ stats.safe }})</a>
+    </div>
+
+    <div class="gauge-box">
+      <svg width="58" height="58" viewBox="0 0 36 36">
+        <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+              fill="none" stroke="#DDD4C4" stroke-width="3.5" />
+        <path id="sidebar-ring" stroke-dasharray="0, 100"
+              d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+              fill="none" stroke="#15803D" stroke-width="3.5" stroke-linecap="round" />
+        <text x="18" y="20.5" text-anchor="middle" font-size="8" font-weight="bold" fill="#1C232B" id="sidebar-pct">0%</text>
+      </svg>
+      <div>
+        <strong style="font-size:0.9rem;">Votre Panier Local</strong>
+        <p class="meta" id="sidebar-subtext">Panier vide. Ajoutez vos articles pour calculer votre score.</p>
+      </div>
+    </div>
+  </aside>
+
+  <div>
+    <div class="page-head">
+      <h2 class="serif">Le Duel des Alternatives</h2>
+      <p class="meta">{{ results|length }} produit(s) affiché(s) — Vérification des multinationales et partenariats.</p>
+    </div>
+
+    <div class="duel-list">
+      {% for item in results %}
+        <article class="duel-card">
+          <div>
+            <strong style="font-size:1.1rem;">{{ item.brand }}</strong><br />
+            {% if item.status == 'boycott' %}
+              <span class="badge badge-boycott">À éviter — Boycott</span>
+            {% elif item.status == 'partnership' %}
+              <span class="badge badge-partnership">Partenariat à éviter</span>
+            {% else %}
+              <span class="badge badge-safe">100 % Tunisien Indépendant</span>
+            {% endif %}
+            <p class="meta">{{ item.category }} • {{ item.origin }}</p>
+            <p class="meta" style="margin-top:4px;">{{ item.reason }}</p>
+          </div>
+
+          <div class="arrow" aria-hidden="true">→</div>
+
+          <div>
+            <span class="label" style="margin-bottom:2px;">Alternative Recommandée</span>
+            <strong style="color:var(--olive);font-size:1.05rem;">{{ item.alternative }}</strong><br />
+            <button type="button" class="btn-mini" data-add-id="{{ item.id }}">+ Ajouter au panier</button>
+          </div>
+        </article>
+      {% else %}
+        <div class="card">
+          <p>Aucune marque trouvée pour « {{ query }} ». Essayez une autre recherche ou réinitialisez les filtres.</p>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

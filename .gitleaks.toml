@@ -1,0 +1,9 @@
+title = "ConsumeSafe Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Faux positif : identifiant localStorage navigateur (aucun secret)"
+paths = ['''^app/static/app\.js$''']
+regexes = ['''consumesafe_basket_v1''']
