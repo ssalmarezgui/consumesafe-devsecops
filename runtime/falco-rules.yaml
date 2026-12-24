@@ -1,0 +1,81 @@
+- list: consumesafe_images
+  items:
+    - ghcr.io/ssalmarezgui/consumesafe-devsecops
+
+- list: consumesafe_shells
+  items:
+    - sh
+    - bash
+    - dash
+    - ash
+    - zsh
+
+- list: consumesafe_forbidden_tools
+  items:
+    - curl
+    - wget
+    - nc
+    - ncat
+    - netcat
+    - socat
+    - nmap
+    - tcpdump
+    - apt
+    - apt-get
+    - pip
+    - pip3
+
+- list: consumesafe_sensitive_paths
+  items:
+    - /etc/shadow
+    - /etc/sudoers
+
+- macro: consumesafe_container
+  condition: (container.id != host and container.image.repository in (consumesafe_images))
+
+- rule: ConsumeSafe Shell Spawned
+  desc: >-
+    Détecte l'ouverture d'un shell interactif ou non dans le conteneur ConsumeSafe.
+    En production, l'API FastAPI ne doit jamais lancer de shell.
+  condition: >-
+    consumesafe_container and
+    evt.type in (execve, execveat) and
+    proc.name in (consumesafe_shells)
+  output: >-
+    Shell lancé dans ConsumeSafe (user=%user.name uid=%user.uid
+    proc=%proc.name cmdline=%proc.cmdline container=%container.id
+    image=%container.image.repository)
+  priority: CRITICAL
+  tags: [consumesafe, runtime, container, mitre_execution]
+
+- rule: ConsumeSafe Forbidden Utility Executed
+  desc: >-
+    Détecte l'exécution d'outils réseau, de téléchargement ou de gestion de paquets
+    inutiles à l'API ConsumeSafe (python/python3 volontairement exclus pour éviter
+    les faux positifs liés à Uvicorn).
+  condition: >-
+    consumesafe_container and
+    evt.type in (execve, execveat) and
+    proc.name in (consumesafe_forbidden_tools)
+  output: >-
+    Utilitaire interdit exécuté dans ConsumeSafe (user=%user.name
+    proc=%proc.name cmdline=%proc.cmdline container=%container.id
+    image=%container.image.repository)
+  priority: WARNING
+  tags: [consumesafe, runtime, container, mitre_command_and_control]
+
+- rule: ConsumeSafe Sensitive File Access
+  desc: >-
+    Détecte toute tentative de lecture de fichiers sensibles ou de token de
+    ServiceAccount Kubernetes (dont le montage est désactivé sur ConsumeSafe).
+  condition: >-
+    consumesafe_container and
+    evt.type in (open, openat, openat2) and
+    (fd.name in (consumesafe_sensitive_paths) or
+     fd.name startswith /var/run/secrets/kubernetes.io/serviceaccount)
+  output: >-
+    Accès à un fichier sensible dans ConsumeSafe (user=%user.name
+    file=%fd.name proc=%proc.name cmdline=%proc.cmdline
+    container=%container.id image=%container.image.repository)
+  priority: WARNING
+  tags: [consumesafe, runtime, container, mitre_credential_access]

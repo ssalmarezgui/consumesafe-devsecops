@@ -165,3 +165,17 @@ jobs:
 
       - name: Évaluation des politiques Kyverno sur k8s/
         run: kyverno apply policies/ --resource k8s/ --table
+        
+  falco-rules-validation:
+    name: 9. Validation Règles Runtime (Falco)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupération du code
+        uses: actions/checkout@v7
+
+      - name: Validation syntaxique et sémantique des règles Falco
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}/runtime/falco-rules.yaml:/etc/falco/rules.d/consumesafe-rules.yaml:ro" \
+            falcosecurity/falco:0.45.2 \
+            falco -V /etc/falco/rules.d/consumesafe-rules.yaml
