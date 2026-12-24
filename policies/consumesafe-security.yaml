@@ -1,0 +1,57 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: consumesafe-deployment-hardening
+  annotations:
+    policies.kyverno.io/title: ConsumeSafe Deployment Hardening
+    policies.kyverno.io/category: Best Practices & Pod Security
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/description: >-
+      Exige un tag ou digest d'image explicite (ni :latest), une exécution non-root,
+      l'absence d'escalade de privilèges, un système de fichiers racine en lecture seule
+      et des limites CPU/mémoire sur les Deployments.
+spec:
+  validationActions:
+    - Deny
+  evaluation:
+    background:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["deployments"]
+  variables:
+    - name: allContainers
+      expression: >-
+        object.spec.template.spec.containers +
+        object.spec.template.spec.?initContainers.orValue([])
+  validations:
+    - expression: >-
+        variables.allContainers.all(c,
+          c.image.substring(c.image.lastIndexOf('/') + 1).contains(':') ||
+          c.image.contains('@'))
+      message: "Chaque image de conteneur doit spécifier un tag explicite ou un digest (@sha256:...)."
+    - expression: >-
+        variables.allContainers.all(c, !c.image.endsWith(':latest'))
+      message: "Le tag mutable ':latest' est interdit : utilisez une version fixe ou un SHA."
+    - expression: >-
+        variables.allContainers.all(c,
+          c.?securityContext.?runAsNonRoot.orValue(
+            object.spec.template.spec.?securityContext.?runAsNonRoot.orValue(false)
+          ) == true)
+      message: "Les conteneurs doivent s'exécuter en non-root (runAsNonRoot: true)."
+    - expression: >-
+        variables.allContainers.all(c,
+          c.?securityContext.?allowPrivilegeEscalation.orValue(true) == false)
+      message: "allowPrivilegeEscalation doit être explicitement défini à false."
+    - expression: >-
+        variables.allContainers.all(c,
+          c.?securityContext.?readOnlyRootFilesystem.orValue(false) == true)
+      message: "readOnlyRootFilesystem doit être défini à true."
+    - expression: >-
+        variables.allContainers.all(c,
+          c.?resources.?limits.?cpu.orValue('') != '' &&
+          c.?resources.?limits.?memory.orValue('') != '')
+      message: "Les limites CPU et mémoire (resources.limits) sont obligatoires."
