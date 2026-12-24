@@ -92,21 +92,41 @@ jobs:
           dockerfile: Dockerfile
           failure-threshold: info
   container-scan:
-    name: 6. Scan de l'image Docker (Trivy)
+    name: 6. Scan Trivy & Publication GHCR
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE_NAME: ghcr.io/${{ github.repository }}
     steps:
       - name: Récupération du code
         uses: actions/checkout@v4
 
       - name: Build de l'image Docker locale
-        run: docker build -t consumesafe:${{ github.sha }} .
+        run: docker build -t "${{ env.IMAGE_NAME }}:${{ github.sha }}" .
 
       - name: Analyse des vulnérabilités OS et paquets (Trivy)
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: "consumesafe:${{ github.sha }}"
+          image-ref: "${{ env.IMAGE_NAME }}:${{ github.sha }}"
           format: "table"
           exit-code: "1"
           ignore-unfixed: true
           vuln-type: "os,library"
           severity: "CRITICAL,HIGH"
+
+      - name: Connexion à GitHub Container Registry (main uniquement)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publication de l'image validée sur GHCR (main uniquement)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          docker tag "${{ env.IMAGE_NAME }}:${{ github.sha }}" "${{ env.IMAGE_NAME }}:main"
+          docker push "${{ env.IMAGE_NAME }}:${{ github.sha }}"
+          docker push "${{ env.IMAGE_NAME }}:main"
