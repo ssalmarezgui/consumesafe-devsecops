@@ -91,3 +91,22 @@ jobs:
         with:
           dockerfile: Dockerfile
           failure-threshold: info
+  container-scan:
+    name: 6. Scan de l'image Docker (Trivy)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupération du code
+        uses: actions/checkout@v4
+
+      - name: Build de l'image Docker locale
+        run: docker build -t consumesafe:${{ github.sha }} .
+
+      - name: Analyse des vulnérabilités OS et paquets (Trivy)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: "consumesafe:${{ github.sha }}"
+          format: "table"
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: "os,library"
+          severity: "CRITICAL,HIGH"
