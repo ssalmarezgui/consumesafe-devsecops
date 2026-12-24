@@ -130,3 +130,18 @@ jobs:
           docker tag "${{ env.IMAGE_NAME }}:${{ github.sha }}" "${{ env.IMAGE_NAME }}:main"
           docker push "${{ env.IMAGE_NAME }}:${{ github.sha }}"
           docker push "${{ env.IMAGE_NAME }}:main"
+  k8s-config-scan:
+    name: 7. Scan Manifestes Kubernetes (Trivy Config)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupération du code
+        uses: actions/checkout@v4
+
+      - name: Audit de sécurité des manifestes k8s/ (Trivy)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: "config"
+          scan-ref: "k8s/"
+          format: "table"
+          exit-code: "1"
+          severity: "CRITICAL,HIGH"
