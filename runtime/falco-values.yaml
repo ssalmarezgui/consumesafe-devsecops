@@ -1,0 +1,73 @@
+# Valeurs Helm pour falcosecurity/falco (chart 9.2.2 / Falco 0.45.2)
+tty: true
+
+driver:
+  enabled: true
+  kind: modern_ebpf
+  modernEbpf:
+    leastPrivileged: true
+
+controller:
+  kind: daemonset
+
+collectors:
+  enabled: true
+
+metrics:
+  enabled: true
+  service:
+    create: true
+
+falcosidekick:
+  enabled: false
+
+customRules:
+  consumesafe-rules.yaml: |-
+    - list: consumesafe_images
+      items:
+        - ghcr.io/ssalmarezgui/consumesafe-devsecops
+    - list: consumesafe_shells
+      items: [sh, bash, dash, ash, zsh]
+    - list: consumesafe_forbidden_tools
+      items: [curl, wget, nc, ncat, netcat, socat, nmap, tcpdump, apt, apt-get, pip, pip3]
+    - list: consumesafe_sensitive_paths
+      items: [/etc/shadow, /etc/sudoers]
+    - macro: consumesafe_container
+      condition: (container.id != host and container.image.repository in (consumesafe_images))
+    - rule: ConsumeSafe Shell Spawned
+      desc: Détecte l'ouverture d'un shell dans le conteneur ConsumeSafe.
+      condition: >-
+        consumesafe_container and
+        evt.type in (execve, execveat) and
+        proc.name in (consumesafe_shells)
+      output: >-
+        Shell lancé dans ConsumeSafe (user=%user.name uid=%user.uid
+        proc=%proc.name cmdline=%proc.cmdline container=%container.id
+        image=%container.image.repository)
+      priority: CRITICAL
+      tags: [consumesafe, runtime, container, mitre_execution]
+    - rule: ConsumeSafe Forbidden Utility Executed
+      desc: Détecte l'exécution d'outils réseau ou de gestion de paquets dans ConsumeSafe.
+      condition: >-
+        consumesafe_container and
+        evt.type in (execve, execveat) and
+        proc.name in (consumesafe_forbidden_tools)
+      output: >-
+        Utilitaire interdit exécuté dans ConsumeSafe (user=%user.name
+        proc=%proc.name cmdline=%proc.cmdline container=%container.id
+        image=%container.image.repository)
+      priority: WARNING
+      tags: [consumesafe, runtime, container, mitre_command_and_control]
+    - rule: ConsumeSafe Sensitive File Access
+      desc: Détecte l'accès à /etc/shadow, /etc/sudoers ou aux secrets Kubernetes.
+      condition: >-
+        consumesafe_container and
+        evt.type in (open, openat, openat2) and
+        (fd.name in (consumesafe_sensitive_paths) or
+         fd.name startswith /var/run/secrets/kubernetes.io/serviceaccount)
+      output: >-
+        Accès à un fichier sensible dans ConsumeSafe (user=%user.name
+        file=%fd.name proc=%proc.name cmdline=%proc.cmdline
+        container=%container.id image=%container.image.repository)
+      priority: WARNING
+      tags: [consumesafe, runtime, container, mitre_credential_access]
