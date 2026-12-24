@@ -92,21 +92,76 @@ jobs:
           dockerfile: Dockerfile
           failure-threshold: info
   container-scan:
-    name: 6. Scan de l'image Docker (Trivy)
+    name: 6. Scan Trivy & Publication GHCR
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE_NAME: ghcr.io/${{ github.repository }}
     steps:
       - name: Récupération du code
         uses: actions/checkout@v4
 
       - name: Build de l'image Docker locale
-        run: docker build -t consumesafe:${{ github.sha }} .
+        run: docker build -t "${{ env.IMAGE_NAME }}:${{ github.sha }}" .
 
       - name: Analyse des vulnérabilités OS et paquets (Trivy)
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: "consumesafe:${{ github.sha }}"
+          image-ref: "${{ env.IMAGE_NAME }}:${{ github.sha }}"
           format: "table"
           exit-code: "1"
           ignore-unfixed: true
           vuln-type: "os,library"
           severity: "CRITICAL,HIGH"
+
+      - name: Connexion à GitHub Container Registry (main uniquement)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publication de l'image validée sur GHCR (main uniquement)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          docker tag "${{ env.IMAGE_NAME }}:${{ github.sha }}" "${{ env.IMAGE_NAME }}:main"
+          docker push "${{ env.IMAGE_NAME }}:${{ github.sha }}"
+          docker push "${{ env.IMAGE_NAME }}:main"
+  k8s-config-scan:
+    name: 7. Scan Manifestes Kubernetes (Trivy Config)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupération du code
+        uses: actions/checkout@v4
+
+      - name: Audit de sécurité des manifestes k8s/ (Trivy)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: "config"
+          scan-ref: "k8s/"
+          format: "table"
+          exit-code: "1"
+          severity: "CRITICAL,HIGH"
+  kyverno-policies:
+    name: 8. Politiques Policy-as-Code (Kyverno)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupération du code
+        uses: actions/checkout@v4
+
+      - name: Installation de Kyverno CLI v1.20.0 (avec vérification SHA-256)
+        run: |
+          VERSION="v1.20.0"
+          ARCHIVE="kyverno-cli_${VERSION}_linux_x86_64.tar.gz"
+          curl -sSfLO "https://github.com/kyverno/kyverno/releases/download/${VERSION}/${ARCHIVE}"
+          curl -sSfLO "https://github.com/kyverno/kyverno/releases/download/${VERSION}/checksums.txt"
+          sha256sum --check --ignore-missing checksums.txt
+          tar -xzf "${ARCHIVE}" kyverno
+          sudo mv kyverno /usr/local/bin/kyverno
+          rm -f "${ARCHIVE}" checksums.txt
+
+      - name: Évaluation des politiques Kyverno sur k8s/
+        run: kyverno apply policies/ --resource k8s/ --table
