@@ -145,3 +145,23 @@ jobs:
           format: "table"
           exit-code: "1"
           severity: "CRITICAL,HIGH"
+  kyverno-policies:
+    name: 8. Politiques Policy-as-Code (Kyverno)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupération du code
+        uses: actions/checkout@v4
+
+      - name: Installation de Kyverno CLI v1.20.0 (avec vérification SHA-256)
+        run: |
+          VERSION="v1.20.0"
+          ARCHIVE="kyverno-cli_${VERSION}_linux_x86_64.tar.gz"
+          curl -sSfLO "https://github.com/kyverno/kyverno/releases/download/${VERSION}/${ARCHIVE}"
+          curl -sSfLO "https://github.com/kyverno/kyverno/releases/download/${VERSION}/checksums.txt"
+          sha256sum --check --ignore-missing checksums.txt
+          tar -xzf "${ARCHIVE}" kyverno
+          sudo mv kyverno /usr/local/bin/kyverno
+          rm -f "${ARCHIVE}" checksums.txt
+
+      - name: Évaluation des politiques Kyverno sur k8s/
+        run: kyverno apply policies/ --resource k8s/ --table
