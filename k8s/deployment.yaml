@@ -27,7 +27,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: consumesafe
-          image: consumesafe:1.0.0
+          image: ghcr.io/ssalmarezgui/consumesafe-devsecops@sha256:dddb94a085fcee0141af70ad3c5a36b8e76be27b2df6ace8816a8842115d559a
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
