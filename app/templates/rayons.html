@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}ConsumeSafe — Rayons &amp; Marques Tunisiennes{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h2 class="serif">Explorateur des Rayons &amp; Champions Locaux</h2>
+  <p class="meta">Uniquement des entreprises tunisiennes 100 % indépendantes des groupes ciblés.</p>
+</div>
+
+<div class="bento">
+  {% for champ in champions %}
+    <div class="card champion-card">
+      <span class="badge badge-safe">Champion Local Vérifié</span>
+      <h3 class="serif" style="margin-top:6px;">{{ champ.brand }}</h3>
+      <p class="meta">{{ champ.category }} • {{ champ.origin }}</p>
+      <p style="font-size:0.9rem;margin-top:8px;">{{ champ.reason }}</p>
+      <button type="button" class="btn-mini" data-add-id="{{ champ.id }}">+ Ajouter au panier</button>
+    </div>
+  {% endfor %}
+
+  {% for cat in stats.categories %}
+    <div class="card">
+      <span class="label">Rayon {{ cat.name }}</span>
+      <h3>{{ cat.safe_count }} alternatives indépendantes</h3>
+      <div class="tag-list">
+        {% for b in cat.safe_brands %}
+          <span class="tag">{{ b }}</span>
+        {% endfor %}
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}
