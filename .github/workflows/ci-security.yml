@@ -97,6 +97,9 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     env:
       IMAGE_NAME: ghcr.io/${{ github.repository }}
     steps:
@@ -125,11 +128,44 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Publication de l'image validée sur GHCR (main uniquement)
+        id: push-ghcr
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           docker tag "${{ env.IMAGE_NAME }}:${{ github.sha }}" "${{ env.IMAGE_NAME }}:main"
           docker push "${{ env.IMAGE_NAME }}:${{ github.sha }}"
           docker push "${{ env.IMAGE_NAME }}:main"
+          DIGEST="$(docker buildx imagetools inspect "${{ env.IMAGE_NAME }}:${{ github.sha }}" --format '{{.Manifest.Digest}}')"
+          test -n "${DIGEST}"
+          echo "Digest GHCR publié : ${DIGEST}"
+          echo "digest=${DIGEST}" >> "${GITHUB_OUTPUT}"
+
+      - name: Génération du SBOM (Syft - SPDX JSON)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: anchore/sbom-action@v0.24.4
+        with:
+          image: "${{ env.IMAGE_NAME }}:${{ github.sha }}"
+          format: "spdx-json"
+          output-file: "sbom.spdx.json"
+          upload-artifact: true
+          upload-release-assets: false
+
+      - name: Attestation de provenance SLSA (in-toto / Sigstore)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/attest@v4
+        with:
+          subject-name: "${{ env.IMAGE_NAME }}"
+          subject-digest: "${{ steps.push-ghcr.outputs.digest }}"
+          push-to-registry: true
+
+      - name: Attestation SBOM SPDX (in-toto / Sigstore)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/attest@v4
+        with:
+          subject-name: "${{ env.IMAGE_NAME }}"
+          subject-digest: "${{ steps.push-ghcr.outputs.digest }}"
+          sbom-path: "sbom.spdx.json"
+          push-to-registry: true
+          
   k8s-config-scan:
     name: 7. Scan Manifestes Kubernetes (Trivy Config)
     runs-on: ubuntu-latest
@@ -164,7 +200,7 @@ jobs:
           rm -f "${ARCHIVE}" checksums.txt
 
       - name: Évaluation des politiques Kyverno sur k8s/
-        run: kyverno apply policies/ --resource k8s/ --table
+        run: kyverno apply policies/consumesafe-security.yaml --resource k8s/ --table
         
   falco-rules-validation:
     name: 9. Validation Règles Runtime (Falco)
