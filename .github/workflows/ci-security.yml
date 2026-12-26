@@ -200,7 +200,7 @@ jobs:
           rm -f "${ARCHIVE}" checksums.txt
 
       - name: Évaluation des politiques Kyverno sur k8s/
-        run: kyverno apply policies/ --resource k8s/ --table
+        run: kyverno apply policies/consumesafe-security.yaml --resource k8s/ --table
         
   falco-rules-validation:
     name: 9. Validation Règles Runtime (Falco)

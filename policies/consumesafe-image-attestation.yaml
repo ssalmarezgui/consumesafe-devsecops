@@ -3,6 +3,16 @@ kind: ImageValidatingPolicy
 metadata:
   name: consumesafe-verify-attestations
 spec:
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["deployments"]
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
   matchImageReferences:
     - glob: "ghcr.io/ssalmarezgui/consumesafe-devsecops*"
   attestors:
