@@ -1,0 +1,28 @@
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: consumesafe-verify-attestations
+spec:
+  matchImageReferences:
+    - glob: "ghcr.io/ssalmarezgui/consumesafe-devsecops*"
+  attestors:
+    - name: githubActions
+      cosign:
+        keyless:
+          identities:
+            - issuer: "https://token.actions.githubusercontent.com"
+              subjectRegExp: "^https://github\\.com/ssalmarezgui/consumesafe-devsecops/\\.github/workflows/ci-security\\.yml@refs/heads/main$"
+  attestations:
+    - name: provenance
+      intoto:
+        type: "https://slsa.dev/provenance/v1"
+    - name: sbom
+      intoto:
+        type: "https://spdx.dev/Document/v2.3"
+  validations:
+    - expression: >-
+        images.containers.map(image, verifyAttestationSignatures(image, attestations.provenance, [attestors.githubActions])).all(e, e > 0)
+      message: "L'image ConsumeSafe doit posséder une attestation de provenance SLSA signée par le workflow main."
+    - expression: >-
+        images.containers.map(image, verifyAttestationSignatures(image, attestations.sbom, [attestors.githubActions])).all(e, e > 0)
+      message: "L'image ConsumeSafe doit posséder une attestation SBOM SPDX signée par le workflow main."
