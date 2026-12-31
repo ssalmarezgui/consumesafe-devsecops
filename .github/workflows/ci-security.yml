@@ -201,6 +201,9 @@ jobs:
 
       - name: Évaluation des politiques Kyverno sur k8s/
         run: kyverno apply policies/consumesafe-security.yaml --resource k8s/ --table
+
+      - name: Vérification des attestations d'image (SLSA + SPDX)
+        run: kyverno apply policies/consumesafe-image-attestation.yaml --resource k8s/ --table
         
   falco-rules-validation:
     name: 9. Validation Règles Runtime (Falco)
