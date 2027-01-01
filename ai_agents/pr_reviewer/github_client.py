@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from typing import Any
 
-import requests
-
 from .config import ReviewerConfig
 
 COMMENT_MARKER = "<!-- consumesafe-ai-pr-reviewer -->"
@@ -16,8 +14,15 @@ class GitHubClient:
 
     def __init__(self, config: ReviewerConfig, session: Any | None = None) -> None:
         self.config = config
-        self.session = session or requests.Session()
+        self.session = session
         self.api_base = "https://api.github.com"
+
+    def _get_session(self) -> Any:
+        if self.session is None:
+            import requests  # import paresseux : non requis pour les tests mockés
+
+            self.session = requests.Session()
+        return self.session
 
     def _headers(self) -> dict[str, str]:
         return {
@@ -38,7 +43,8 @@ class GitHubClient:
             f"{self.api_base}/repos/{self.config.github_repository}"
             f"/issues/{self.config.pr_number}/comments"
         )
-        existing = self.session.get(comments_url, headers=self._headers(), timeout=20)
+        session = self._get_session()
+        existing = session.get(comments_url, headers=self._headers(), timeout=20)
         existing.raise_for_status()
 
         comment_id = next(
@@ -50,9 +56,9 @@ class GitHubClient:
                 f"{self.api_base}/repos/{self.config.github_repository}"
                 f"/issues/comments/{comment_id}"
             )
-            resp = self.session.patch(patch_url, headers=self._headers(), json={"body": body}, timeout=20)
+            resp = session.patch(patch_url, headers=self._headers(), json={"body": body}, timeout=20)
         else:
-            resp = self.session.post(comments_url, headers=self._headers(), json={"body": body}, timeout=20)
+            resp = session.post(comments_url, headers=self._headers(), json={"body": body}, timeout=20)
 
         resp.raise_for_status()
         return resp.json()

@@ -29,7 +29,7 @@ HOST_NET_RE = re.compile(r"^\s*hostNetwork\s*:\s*true\b", re.IGNORECASE)
 HOST_PID_RE = re.compile(r"^\s*hostPID\s*:\s*true\b", re.IGNORECASE)
 BASH_CURL_PIPE_RE = re.compile(r"\b(?:curl|wget)\b.*\|\s*(?:ba)?sh\b")
 BASH_CHMOD_777_RE = re.compile(r"\bchmod\s+(?:-R\s+)?777\b")
-PLACEHOLDER_MARKERS = ("${", "{{", "<", "changeme", "example", "redacted", "dummy")
+PLACEHOLDER_MARKERS = ("${", "{{", "<", "changeme", "example", "redacted", "dummy", "os.getenv", "getenv(")
 
 
 @dataclass(frozen=True)

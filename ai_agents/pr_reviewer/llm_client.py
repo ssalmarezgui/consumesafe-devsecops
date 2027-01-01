@@ -5,8 +5,6 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-import requests
-
 from .config import ReviewerConfig
 
 logger = logging.getLogger(__name__)
@@ -17,7 +15,14 @@ class LLMClient:
 
     def __init__(self, config: ReviewerConfig, session: Any | None = None) -> None:
         self.config = config
-        self.session = session or requests.Session()
+        self.session = session
+
+    def _get_session(self) -> Any:
+        if self.session is None:
+            import requests  # import paresseux : non requis en mode déterministe
+
+            self.session = requests.Session()
+        return self.session
 
     def review(self, sanitized_context: str, static_summary: str) -> tuple[str | None, str]:
         """Retourne (texte_revue_ia_ou_None, statut)."""
@@ -49,7 +54,7 @@ class LLMClient:
         }
 
         try:
-            response = self.session.post(
+            response = self._get_session().post(
                 url, headers=headers, json=payload, timeout=self.config.llm_timeout_seconds
             )
             response.raise_for_status()
