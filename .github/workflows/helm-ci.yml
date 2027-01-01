@@ -48,4 +48,4 @@ jobs:
         run: |
           shopt -s nullglob
           scripts=(scripts/exposure/*.sh)
-          if [ ${#scripts[@]} -gt 0 ]; then bash -n "${scripts[@]}"; else echo "Skip: aucun script dans scripts/exposure/ (livres dans la PR scripts)"; fi
+          if [ ${#scripts[@]} -gt 0 ]; then for s in "${scripts[@]}"; do bash -n "$s"; done; else echo "Skip: aucun script dans scripts/exposure/ (livres dans la PR scripts)"; fi
