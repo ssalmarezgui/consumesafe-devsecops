@@ -28,6 +28,13 @@ kubeconfig
 trivy-report*.json
 kubescape-report*.json
 
+# --- Rendus Helm & Rapports Agent IA PR Review ---
+rendered-*.yaml
+*.tgz
+deploy/helm/*/charts/
+pr-review-report.md
+pr-review-report.json
+
 # --- Éditeurs & Système (Windows / macOS) ---
 .vscode/
 .idea/

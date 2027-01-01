@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "mon-app.fullname" . }}-backend-config
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    {{- include "mon-app.labels" . | nindent 4 }}
+    app.kubernetes.io/component: backend
+data:
+  {{- range $key, $val := .Values.backend.env }}
+  {{ $key }}: {{ $val | quote }}
+  {{- end }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "mon-app.fullname" . }}-frontend-config
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    {{- include "mon-app.labels" . | nindent 4 }}
+    app.kubernetes.io/component: frontend
+data:
+  {{- range $key, $val := .Values.frontend.env }}
+  {{ $key }}: {{ $val | quote }}
+  {{- end }}

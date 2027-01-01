@@ -1,0 +1,20 @@
+Déploiement réussi de {{ .Chart.Name }} (release : {{ .Release.Name }}) !
+Namespace     : {{ .Values.global.namespace }}
+Environnement : {{ .Values.global.environment }}
+
+1. Vérifier l'état des pods et du rollout :
+   kubectl get pods,svc,ingress -n {{ .Values.global.namespace }}
+
+2. URL publique exposée via Ingress NGINX + TLS :
+   {{- if .Values.ingress.enabled }}
+   https://{{ .Values.ingress.host }}{{ .Values.ingress.paths.frontendPrefix }}
+   https://{{ .Values.ingress.host }}{{ .Values.ingress.paths.backendPrefix }}/health/ready
+   {{- else }}
+   Ingress désactivé. Activez-le avec --set ingress.enabled=true.
+   {{- end }}
+
+3. Vérifier le certificat TLS (cert-manager) :
+   kubectl get certificate -n {{ .Values.global.namespace }}
+
+4. Lancer les tests de fumée automatisés (smoke tests) :
+   ./scripts/exposure/smoke_test.sh https://{{ .Values.ingress.host }}
