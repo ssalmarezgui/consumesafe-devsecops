@@ -1,0 +1,62 @@
+# Surcharges strictes pour l'environnement de production
+global:
+  environment: production
+  namespace: app-prod
+  domain: app.example.com
+
+backend:
+  replicaCount: 3
+  image:
+    tag: "1.0.0"
+    pullPolicy: IfNotPresent
+  env:
+    LOG_LEVEL: "warn"
+    NODE_ENV: "production"
+    REQUEST_TIMEOUT_MS: "10000"
+  resources:
+    requests:
+      cpu: 250m
+      memory: 384Mi
+    limits:
+      cpu: 1000m
+      memory: 768Mi
+  autoscaling:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 65
+    targetMemoryUtilizationPercentage: 75
+  pdb:
+    enabled: true
+    minAvailable: 2
+
+frontend:
+  replicaCount: 2
+  image:
+    tag: "1.0.0"
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 150m
+      memory: 192Mi
+    limits:
+      cpu: 500m
+      memory: 384Mi
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 8
+    targetCPUUtilizationPercentage: 70
+  pdb:
+    enabled: true
+    minAvailable: 1
+
+ingress:
+  host: app.example.com
+  clusterIssuer: letsencrypt-prod
+  tlsSecretName: mon-app-prod-tls
+  sslRedirect: true
+  rateLimit:
+    rps: "20"
+    connections: "25"
+    burstMultiplier: "3"

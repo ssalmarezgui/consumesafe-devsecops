@@ -1,0 +1,39 @@
+.PHONY: helm-lint helm-template check-scripts check-json test-ai demo-review smoke verify-tls
+
+CHART_DIR ?= deploy/helm/mon-app
+DOMAIN ?= app.example.com
+NAMESPACE ?= app-prod
+
+helm-lint:
+	helm lint $(CHART_DIR)
+	helm lint $(CHART_DIR) -f$(CHART_DIR)/values-staging.yaml
+	helm lint $(CHART_DIR) -f$(CHART_DIR)/values-prod.yaml
+
+helm-template:
+	helm template mon-app $(CHART_DIR) -f$(CHART_DIR)/values-prod.yaml > /tmp/mon-app-prod.yaml
+	@echo "Manifestes rendus dans /tmp/mon-app-prod.yaml"
+
+check-scripts:
+	bash -n scripts/exposure/*.sh
+	@echo "Syntaxe Bash OK"
+
+check-json:
+	jq empty deploy/monitoring/grafana-dashboard-golden-signals.json
+	@echo "Dashboard Grafana JSON OK"
+
+test-ai:
+	pytest -v tests/pr_reviewer
+
+demo-review:
+	python3 -m ai_agents.pr_reviewer.reviewer \
+		--file tests/pr_reviewer/fixtures/vulnerable_ingress_demo.yaml \
+		--dry-run
+
+smoke:
+	./scripts/exposure/smoke_test.sh https://$(DOMAIN)
+
+verify-tls:
+	./scripts/exposure/verify_dns_tls.sh $(DOMAIN) 14
+
+preflight:
+	./scripts/exposure/preflight_cluster.sh $(NAMESPACE)
