@@ -1,0 +1,48 @@
+name: Helm Lint & Manifests Validation
+
+on:
+  pull_request:
+    paths:
+      - "deploy/helm/**"
+      - "deploy/ingress/**"
+      - "deploy/monitoring/**"
+      - ".github/workflows/helm-ci.yml"
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-helm:
+    name: Lint & Render Helm Chart
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: "v3.16.3"
+
+      - name: Lint default, staging and prod values
+        run: |
+          helm lint deploy/helm/mon-app
+          helm lint deploy/helm/mon-app -f deploy/helm/mon-app/values-staging.yaml
+          helm lint deploy/helm/mon-app -f deploy/helm/mon-app/values-prod.yaml
+
+      - name: Render manifests (dry-run local)
+        run: |
+          mkdir -p /tmp/rendered
+          helm template mon-app deploy/helm/mon-app -f deploy/helm/mon-app/values-staging.yaml > /tmp/rendered/staging.yaml
+          helm template mon-app deploy/helm/mon-app -f deploy/helm/mon-app/values-prod.yaml > /tmp/rendered/prod.yaml
+          wc -l /tmp/rendered/*.yaml
+
+      - name: Validate Grafana dashboard JSON
+        run: |
+          jq empty deploy/monitoring/grafana-dashboard-golden-signals.json
+
+      - name: Validate shell scripts syntax
+        run: |
+          bash -n scripts/exposure/*.sh

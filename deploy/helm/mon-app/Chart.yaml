@@ -1,0 +1,28 @@
+apiVersion: v2
+name: mon-app
+description: >-
+  Chart Helm de production pour l'application multi-services (Frontend + Backend)
+  intégrant durcissement CKS, autoscaling HPA, PDB, Ingress NGINX/TLS et observabilité SRE.
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+kubeVersion: ">=1.27.0-0"
+home: https://github.com/ssalmarezgui/consumesafe-devsecops
+sources:
+  - https://github.com/ssalmarezgui/consumesafe-devsecops
+keywords:
+  - kubernetes
+  - devsecops
+  - ingress
+  - tls
+  - sre
+  - helm
+maintainers:
+  - name: Zeineb
+    email: ssalmarezgui@gmail.com
+  - name: Tassnim
+    email: salloushsalloush@gmail.com
+annotations:
+  artifacthub.io/license: Apache-2.0
+  project.devsecops/owner: zeineb
+  project.devsecops/course: "DevSecOps & Kubernetes Security Hardening"

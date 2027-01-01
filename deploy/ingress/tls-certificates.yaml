@@ -1,0 +1,30 @@
+# Certificat TLS géré automatiquement par cert-manager (intégration avec ClusterIssuer de Tassnim)
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: mon-app-tls-certificate
+  namespace: app-prod
+  labels:
+    app.kubernetes.io/name: mon-app
+    app.kubernetes.io/component: tls
+    owner: zeineb
+spec:
+  secretName: mon-app-prod-tls
+  duration: 2160h     # 90 jours
+  renewBefore: 720h   # renouvellement automatique 30 jours avant expiration
+  subject:
+    organizations:
+      - DevSecOps-Academic-Platform
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages:
+    - server auth
+    - client auth
+  dnsNames:
+    - app.example.com
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
+    group: cert-manager.io

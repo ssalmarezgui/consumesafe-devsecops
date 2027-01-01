@@ -1,0 +1,45 @@
+# FICHIER DE TEST VOLONTAIREMENT VULNÉRABLE — NE PAS DÉPLOYER EN PRODUCTION
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-vulnerable-api
+  namespace: app-prod
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: demo-vulnerable-api
+  template:
+    metadata:
+      labels:
+        app: demo-vulnerable-api
+    spec:
+      hostNetwork: true
+      containers:
+        - name: api
+          image: nginx:latest
+          securityContext:
+            privileged: true
+            allowPrivilegeEscalation: true
+          env:
+            - name: DB_PASSWORD
+              value: "super_secret_password_en_dur_123!"
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: demo-insecure-ingress
+  namespace: app-prod
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: insecure.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: demo-vulnerable-api
+                port:
+                  number: 80

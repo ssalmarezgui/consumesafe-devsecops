@@ -1,0 +1,74 @@
+name: AI DevSecOps PR Review (Consultatif)
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - "deploy/**"
+      - "k8s/**"
+      - "**/*.yaml"
+      - "**/*.yml"
+      - "scripts/**"
+
+# Principe du moindre privilège : lecture du code + écriture commentaire PR uniquement
+# Aucune fusion (merge) ni déploiement automatique
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: ai-pr-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review-pr:
+    name: Analyse statique + Agent IA
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install agent dependencies
+        run: pip install -r ai_agents/pr_reviewer/requirements.txt
+
+      - name: Filter sensitive files from diff (Shift-Left security gate)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git diff "${BASE_SHA}...${HEAD_SHA}" -- \
+            ':!*.env' ':!*.env.*' ':!*secret*.yaml' ':!*.pem' ':!*.key' ':!*.crt' \
+            > /tmp/pr_filtered.diff
+          echo "Lignes de diff filtrées : $(wc -l < /tmp/pr_filtered.diff)"
+
+      - name: Run AI PR Review Agent (advisory comment only)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL || 'https://api.openai.com/v1' }}
+          LLM_MODEL: ${{ vars.LLM_MODEL || 'gpt-4o-mini' }}
+          REVIEW_PROMPT_PATH: "ai_agents/prompts/review-prompt.txt"
+          ADVISORY_ONLY: "true"
+        run: |
+          python3 -m ai_agents.pr_reviewer.reviewer \
+            --diff-file /tmp/pr_filtered.diff \
+            --post-comment \
+            --report-out /tmp/ai_review_report.md
+
+      - name: Upload review report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-pr-review-report-${{ github.event.pull_request.number }}
+          path: /tmp/ai_review_report.md
+          if-no-files-found: ignore

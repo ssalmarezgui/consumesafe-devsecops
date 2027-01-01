@@ -1,0 +1,96 @@
+# Règles d'alerte SRE alignées sur les 5 Golden Signals du cours :
+# Availability, Latency, Traffic, Errors, Saturation + Expiration TLS
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: mon-app-golden-signals
+  namespace: monitoring
+  labels:
+    release: prometheus
+    app.kubernetes.io/name: mon-app
+    owner: zeineb
+spec:
+  groups:
+    - name: mon-app.sli-slo.rules
+      interval: 30s
+      rules:
+        # 1. AVAILABILITY (SLI de disponibilité sur 5 minutes)
+        - record: mon_app:availability:ratio5m
+          expr: |
+            sum(rate(http_requests_total{namespace="app-prod",status!~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(http_requests_total{namespace="app-prod"}[5m])), 0.001)
+
+        # 2. ERRORS (Taux d'erreurs HTTP 5xx)
+        - record: mon_app:error_ratio:5m
+          expr: |
+            sum(rate(http_requests_total{namespace="app-prod",status=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(http_requests_total{namespace="app-prod"}[5m])), 0.001)
+
+        # 3. LATENCY (Percentile P95)
+        - record: mon_app:latency_p95:5m
+          expr: |
+            histogram_quantile(0.95,
+              sum(rate(http_request_duration_seconds_bucket{namespace="app-prod"}[5m])) by (le)
+            )
+
+        # 4. TRAFFIC (Requêtes par seconde)
+        - record: mon_app:traffic_rps:5m
+          expr: |
+            sum(rate(http_requests_total{namespace="app-prod"}[5m]))
+
+    - name: mon-app.alerts
+      rules:
+        - alert: MonAppAvailabilityLow
+          expr: mon_app:availability:ratio5m < 0.995
+          for: 5m
+          labels:
+            severity: critical
+            signal: availability
+          annotations:
+            summary: "Disponibilité dégradée (< 99.5%) sur mon-app"
+            description: "Le SLI de disponibilité est descendu à {{ $value | humanizePercentage }} sur 5 minutes."
+
+        - alert: MonAppHighErrorRate
+          expr: mon_app:error_ratio:5m > 0.02
+          for: 5m
+          labels:
+            severity: critical
+            signal: errors
+          annotations:
+            summary: "Taux d'erreurs HTTP 5xx élevé (> 2%)"
+            description: "Le ratio d'erreurs 5xx atteint {{ $value | humanizePercentage }}."
+
+        - alert: MonAppHighLatencyP95
+          expr: mon_app:latency_p95:5m > 0.8
+          for: 10m
+          labels:
+            severity: warning
+            signal: latency
+          annotations:
+            summary: "Latence P95 élevée (> 800ms)"
+            description: "La latence P95 de réponse atteint {{ $value | humanizeDuration }}."
+
+        - alert: MonAppPodCpuSaturation
+          expr: |
+            sum(rate(container_cpu_usage_seconds_total{namespace="app-prod",container!=""}[5m])) by (pod)
+            /
+            sum(kube_pod_container_resource_limits{namespace="app-prod",resource="cpu"}) by (pod) > 0.85
+          for: 10m
+          labels:
+            severity: warning
+            signal: saturation
+          annotations:
+            summary: "Saturation CPU sur le pod {{ $labels.pod }}"
+            description: "Utilisation CPU > 85% de la limite définie."
+
+        - alert: MonAppTlsCertificateExpiringSoon
+          expr: (certmanager_certificate_expiration_timestamp_seconds{exported_namespace="app-prod"} - time()) / 86400 < 14
+          for: 1h
+          labels:
+            severity: warning
+            signal: security
+          annotations:
+            summary: "Certificat TLS bientôt expiré (< 14 jours)"
+            description: "Vérifiez le renouvellement cert-manager pour {{ $labels.name }}."

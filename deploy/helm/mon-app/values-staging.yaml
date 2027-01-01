@@ -1,0 +1,47 @@
+# Surcharges pour l'environnement de staging / pré-production
+global:
+  environment: staging
+  namespace: app-staging
+  domain: staging.app.example.com
+
+backend:
+  replicaCount: 1
+  image:
+    tag: "staging-latest"
+    pullPolicy: Always
+  env:
+    LOG_LEVEL: "debug"
+    NODE_ENV: "staging"
+    CORS_ALLOWED_ORIGINS: "https://staging.app.example.com"
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 300m
+      memory: 256Mi
+  autoscaling:
+    enabled: false
+  pdb:
+    enabled: false
+
+frontend:
+  replicaCount: 1
+  image:
+    tag: "staging-latest"
+    pullPolicy: Always
+  env:
+    API_BASE_URL: "https://staging.app.example.com/api"
+    APP_ENVIRONMENT: "staging"
+  autoscaling:
+    enabled: false
+  pdb:
+    enabled: false
+
+ingress:
+  host: staging.app.example.com
+  clusterIssuer: letsencrypt-staging
+  tlsSecretName: mon-app-staging-tls
+  rateLimit:
+    rps: "30"
+    connections: "40"
