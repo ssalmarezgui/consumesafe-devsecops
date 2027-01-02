@@ -1,0 +1,29 @@
+# ServiceMonitor Prometheus Operator pour collecter les métriques du backend
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: mon-app-backend-monitor
+  namespace: monitoring
+  labels:
+    release: prometheus
+    app.kubernetes.io/name: mon-app
+    app.kubernetes.io/component: monitoring
+    owner: zeineb
+spec:
+  namespaceSelector:
+    matchNames:
+      - app-prod
+      - app-staging
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: backend
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+      scrapeTimeout: 10s
+      scheme: http
+      metricRelabelings:
+        - sourceLabels: [__name__]
+          regex: "http_requests_total|http_request_duration_seconds_bucket|process_.*|up"
+          action: keep
