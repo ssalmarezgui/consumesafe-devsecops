@@ -1,0 +1,109 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "title": "Availability (SLI 5m - Cible SLO 99.5%)",
+      "type": "stat",
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "orange", "value": 0.99 },
+              { "color": "green", "value": 0.995 }
+            ]
+          }
+        }
+      },
+      "targets": [
+        { "expr": "mon_app:availability:ratio5m", "refId": "A" }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Traffic (Requêtes / seconde)",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 6, "x": 6, "y": 0 },
+      "fieldConfig": {
+        "defaults": { "unit": "reqps" }
+      },
+      "targets": [
+        { "expr": "mon_app:traffic_rps:5m", "legendFormat": "RPS global", "refId": "A" }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Errors (Taux HTTP 5xx)",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 6, "x": 12, "y": 0 },
+      "fieldConfig": {
+        "defaults": { "unit": "percentunit" }
+      },
+      "targets": [
+        { "expr": "mon_app:error_ratio:5m", "legendFormat": "Ratio 5xx", "refId": "A" }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Latency (P95 en secondes)",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 6, "x": 18, "y": 0 },
+      "fieldConfig": {
+        "defaults": { "unit": "s" }
+      },
+      "targets": [
+        { "expr": "mon_app:latency_p95:5m", "legendFormat": "P95", "refId": "A" }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Saturation CPU par Pod (% de la limite)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
+      "fieldConfig": {
+        "defaults": { "unit": "percentunit", "max": 1 }
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"app-prod\",container!=\"\"}[5m])) by (pod) / sum(kube_pod_container_resource_limits{namespace=\"app-prod\",resource=\"cpu\"}) by (pod)",
+          "legendFormat": "{{pod}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Saturation Mémoire par Pod (% de la limite)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
+      "fieldConfig": {
+        "defaults": { "unit": "percentunit", "max": 1 }
+      },
+      "targets": [
+        {
+          "expr": "sum(container_memory_working_set_bytes{namespace=\"app-prod\",container!=\"\"}) by (pod) / sum(kube_pod_container_resource_limits{namespace=\"app-prod\",resource=\"memory\"}) by (pod)",
+          "legendFormat": "{{pod}}",
+          "refId": "A"
+        }
+      ]
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": ["sre", "golden-signals", "kubernetes", "mon-app"],
+  "time": { "from": "now-1h", "to": "now" },
+  "title": "Mon-App — SRE 5 Golden Signals",
+  "uid": "mon-app-golden-signals-v1",
+  "version": 1
+}
